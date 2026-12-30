@@ -1,0 +1,1182 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DocePop Seller Center - Central do Vendedor</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonte Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        shopee: {
+                            DEFAULT: '#EE4D2D',
+                            dark: '#D73211',
+                            light: '#FFF1EE',
+                            yellow: '#FFCE3D'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F5F5F5;
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* Animações */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.25s ease-out forwards; }
+
+        /* ESTILOS EXCLUSIVOS PARA IMPRESSÃO / PDF DA NOTA FISCAL */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #invoice-print-area, #invoice-print-area * {
+                visibility: visible;
+            }
+            #invoice-print-area {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: #fff !important;
+                color: #000 !important;
+                box-shadow: none !important;
+                margin: 0 !important;
+                padding: 20px !important;
+                z-index: 99999;
+            }
+            .no-print {
+                display: none !important;
+            }
+            @page {
+                size: A4 portrait;
+                margin: 10mm;
+            }
+        }
+    </style>
+</head>
+<body class="text-gray-800 antialiased flex min-h-screen overflow-x-hidden">
+
+    <!-- SIDEBAR (DESKTOP) -->
+    <aside class="hidden md:flex flex-col w-64 bg-white border-r border-gray-200 fixed h-full z-30 shadow-sm no-print">
+        <div class="p-5 border-b border-gray-100 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-shopee to-orange-500 text-white flex items-center justify-center shadow-md">
+                <i class="fa-solid fa-store text-lg"></i>
+            </div>
+            <div>
+                <h1 class="font-extrabold text-shopee text-base leading-tight">DocePop</h1>
+                <p class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Seller Center</p>
+            </div>
+        </div>
+
+        <nav class="flex-1 p-3 space-y-1">
+            <button onclick="switchTab('dashboard')" id="desk-nav-dashboard" class="desk-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-semibold bg-shopee-light text-shopee transition">
+                <i class="fa-solid fa-chart-pie w-5 text-center"></i> Dashboard
+            </button>
+            <button onclick="switchTab('orders')" id="desk-nav-orders" class="desk-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 transition">
+                <span class="flex items-center gap-3"><i class="fa-solid fa-box-open w-5 text-center"></i> Meus Pedidos</span>
+                <span id="desk-pending-badge" class="bg-shopee text-white text-[10px] font-bold px-2 py-0.5 rounded-full">0</span>
+            </button>
+            <button onclick="switchTab('products')" id="desk-nav-products" class="desk-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 transition">
+                <i class="fa-solid fa-tags w-5 text-center"></i> Meus Produtos
+            </button>
+            <button onclick="switchTab('settings')" id="desk-nav-settings" class="desk-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 transition">
+                <i class="fa-solid fa-gear w-5 text-center"></i> Configurações
+            </button>
+        </nav>
+
+        <div class="p-4 border-t border-gray-100 bg-gray-50/70">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-full bg-shopee text-white flex items-center justify-center font-bold text-sm" id="sidebar-store-avatar">D</div>
+                <div class="min-w-0">
+                    <p class="text-xs font-bold text-gray-800 truncate" id="sidebar-store-name">DocePop Confeitaria</p>
+                    <p class="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Loja Aberta
+                    </p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <div class="flex-1 md:ml-64 flex flex-col min-h-screen w-full pb-20 md:pb-8">
+        
+        <!-- CABEÇALHO SUPERIOR -->
+        <header class="bg-white border-b border-gray-200 px-4 md:px-6 py-3.5 sticky top-0 z-20 flex items-center justify-between shadow-sm no-print">
+            <div class="flex items-center gap-2.5">
+                <div class="md:hidden w-8 h-8 rounded-lg bg-shopee text-white flex items-center justify-center">
+                    <i class="fa-solid fa-store text-sm"></i>
+                </div>
+                <h2 id="page-title" class="text-base md:text-lg font-bold text-gray-800">Visão Geral</h2>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="exportCatalogJSON()" class="hidden sm:flex items-center gap-1.5 text-xs font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-lg transition">
+                    <i class="fa-solid fa-cloud-arrow-down text-shopee"></i> Exportar JSON
+                </button>
+                <button onclick="openProductEditor(null)" class="flex items-center gap-1.5 text-xs font-bold text-white bg-shopee hover:bg-shopee-dark px-3.5 py-2 rounded-lg shadow-sm active:scale-95 transition">
+                    <i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">Novo Produto</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- ÁREA DAS VIEWS -->
+        <main class="p-4 md:p-6 max-w-6xl w-full mx-auto space-y-6 no-print">
+
+            <!-- 1. VIEW: DASHBOARD -->
+            <section id="view-dashboard" class="view-section animate-fade-in space-y-6">
+                <!-- Cards de Métricas -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col justify-between">
+                        <div class="flex items-center justify-between text-gray-500 text-xs font-semibold mb-2">
+                            <span>Pedidos Pendentes</span>
+                            <span class="w-8 h-8 rounded-lg bg-orange-50 text-shopee flex items-center justify-center"><i class="fa-solid fa-clock"></i></span>
+                        </div>
+                        <p class="text-2xl font-extrabold text-shopee" id="stat-pending">0</p>
+                        <p class="text-[11px] text-gray-400 mt-1">Aguardando aceite</p>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col justify-between">
+                        <div class="flex items-center justify-between text-gray-500 text-xs font-semibold mb-2">
+                            <span>Faturamento Total</span>
+                            <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-sack-dollar"></i></span>
+                        </div>
+                        <p class="text-2xl font-extrabold text-gray-800" id="stat-revenue">R$ 0,00</p>
+                        <p class="text-[11px] text-emerald-600 font-medium mt-1"><i class="fa-solid fa-arrow-trend-up"></i> +18% este mês</p>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col justify-between">
+                        <div class="flex items-center justify-between text-gray-500 text-xs font-semibold mb-2">
+                            <span>Produtos Ativos</span>
+                            <span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fa-solid fa-candy-cane"></i></span>
+                        </div>
+                        <p class="text-2xl font-extrabold text-gray-800" id="stat-products">0</p>
+                        <p class="text-[11px] text-gray-400 mt-1">No catálogo</p>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col justify-between">
+                        <div class="flex items-center justify-between text-gray-500 text-xs font-semibold mb-2">
+                            <span>Avaliação da Loja</span>
+                            <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-500 flex items-center justify-center"><i class="fa-solid fa-star"></i></span>
+                        </div>
+                        <p class="text-2xl font-extrabold text-gray-800">4.9</p>
+                        <p class="text-[11px] text-amber-500 font-medium mt-1">Vendedor Indicado</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Gráfico de Vendas da Semana (SVG/CSS puro) -->
+                    <div class="lg:col-span-2 bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+                        <div class="flex items-center justify-between mb-5">
+                            <div>
+                                <h3 class="font-bold text-gray-800 text-sm">Desempenho de Vendas (Semana)</h3>
+                                <p class="text-xs text-gray-400">Volume diário de pedidos de kits de pirulitos</p>
+                            </div>
+                            <span class="text-xs font-bold text-shopee bg-shopee-light px-2.5 py-1 rounded-full">Ao Vivo</span>
+                        </div>
+                        <div class="flex items-end justify-between h-44 gap-2 pt-4 px-1" id="sales-chart">
+                            <!-- Renderizado via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Últimos Pedidos -->
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100 flex flex-col">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-bold text-gray-800 text-sm">Últimos Pedidos</h3>
+                            <button onclick="switchTab('orders')" class="text-xs font-bold text-shopee hover:underline">Ver todos</button>
+                        </div>
+                        <div id="dashboard-recent-orders" class="space-y-3 flex-1">
+                            <!-- Renderizado via JS -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. VIEW: MEUS PEDIDOS -->
+            <section id="view-orders" class="view-section hidden animate-fade-in space-y-4">
+                <!-- Filtros por Status -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-1.5 flex overflow-x-auto no-scrollbar gap-1">
+                    <button onclick="filterOrders('Todos')" data-status="Todos" class="order-filter-btn px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap bg-shopee text-white transition">Todos</button>
+                    <button onclick="filterOrders('Pendente')" data-status="Pendente" class="order-filter-btn px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap text-gray-600 hover:bg-gray-100 transition">Pendente</button>
+                    <button onclick="filterOrders('Em Preparo')" data-status="Em Preparo" class="order-filter-btn px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap text-gray-600 hover:bg-gray-100 transition">Em Preparo</button>
+                    <button onclick="filterOrders('Enviado')" data-status="Enviado" class="order-filter-btn px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap text-gray-600 hover:bg-gray-100 transition">Enviado</button>
+                    <button onclick="filterOrders('Concluído')" data-status="Concluído" class="order-filter-btn px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap text-gray-600 hover:bg-gray-100 transition">Concluído</button>
+                </div>
+
+                <!-- Lista de Pedidos -->
+                <div id="orders-list-container" class="space-y-3">
+                    <!-- Renderizado via JS -->
+                </div>
+            </section>
+
+            <!-- 3. VIEW: MEUS PRODUTOS -->
+            <section id="view-products" class="view-section hidden animate-fade-in space-y-4">
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="font-bold text-gray-800 text-sm">Catálogo da Loja</h3>
+                        <p class="text-xs text-gray-500">Edite imagens, preços, estoque e cores. Tudo é salvo automaticamente no navegador.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="exportCatalogJSON()" class="text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-lg transition">
+                            <i class="fa-solid fa-file-export mr-1"></i> Exportar JSON
+                        </button>
+                        <button onclick="openProductEditor(null)" class="text-xs font-bold text-white bg-shopee hover:bg-shopee-dark px-4 py-2 rounded-lg shadow-sm transition">
+                            <i class="fa-solid fa-plus mr-1"></i> Novo Produto
+                        </button>
+                    </div>
+                </div>
+
+                <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Renderizado via JS -->
+                </div>
+            </section>
+
+            <!-- 4. VIEW: CONFIGURAÇÕES DA LOJA -->
+            <section id="view-settings" class="view-section hidden animate-fade-in">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 max-w-2xl overflow-hidden">
+                    <div class="p-5 border-b border-gray-100 bg-orange-50/40">
+                        <h3 class="font-bold text-gray-800 text-base">Dados da Loja (Emitente)</h3>
+                        <p class="text-xs text-gray-500 mt-0.5">As informações abaixo são exibidas automaticamente na Nota Fiscal gerada em PDF.</p>
+                    </div>
+                    <form id="settings-form" onsubmit="saveSettings(event)" class="p-5 space-y-4 text-sm">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Nome da Loja *</label>
+                                <input type="text" id="set-name" required class="w-full border border-gray-300 rounded-lg px-3 py-2 outline-none focus:border-shopee">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">CNPJ / CPF *</label>
+                                <input type="text" id="set-cnpj" required class="w-full border border-gray-300 rounded-lg px-3 py-2 outline-none focus:border-shopee">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">WhatsApp / Telefone *</label>
+                                <input type="text" id="set-phone" required class="w-full border border-gray-300 rounded-lg px-3 py-2 outline-none focus:border-shopee">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">E-mail de Contato</label>
+                                <input type="email" id="set-email" class="w-full border border-gray-300 rounded-lg px-3 py-2 outline-none focus:border-shopee">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Endereço Completo de Retirada *</label>
+                            <input type="text" id="set-address" required class="w-full border border-gray-300 rounded-lg px-3 py-2 outline-none focus:border-shopee">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Descrição / Bio da Loja</label>
+                            <textarea id="set-desc" rows="3" class="w-full border border-gray-300 rounded-lg px-3 py-2 outline-none focus:border-shopee"></textarea>
+                        </div>
+                        <div class="pt-2 flex justify-end">
+                            <button type="submit" class="bg-shopee hover:bg-shopee-dark text-white font-bold px-6 py-2.5 rounded-lg shadow-sm active:scale-95 transition">
+                                <i class="fa-solid fa-floppy-disk mr-1.5"></i> Salvar Configurações
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- BARRA DE NAVEGAÇÃO INFERIOR (MOBILE) -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 flex items-center justify-around py-2 z-30 shadow-[0_-2px_10px_rgba(0,0,0,0.05)] no-print">
+        <button onclick="switchTab('dashboard')" id="mob-nav-dashboard" class="mob-nav-btn flex flex-col items-center text-shopee w-full">
+            <i class="fa-solid fa-chart-pie text-lg"></i>
+            <span class="text-[10px] font-semibold mt-0.5">Início</span>
+        </button>
+        <button onclick="switchTab('orders')" id="mob-nav-orders" class="mob-nav-btn relative flex flex-col items-center text-gray-500 w-full">
+            <div class="relative">
+                <i class="fa-solid fa-box-open text-lg"></i>
+                <span id="mob-pending-badge" class="absolute -top-1.5 -right-2.5 bg-shopee text-white text-[9px] font-bold rounded-full min-w-[16px] h-[16px] flex items-center justify-center">0</span>
+            </div>
+            <span class="text-[10px] font-medium mt-0.5">Pedidos</span>
+        </button>
+        <button onclick="switchTab('products')" id="mob-nav-products" class="mob-nav-btn flex flex-col items-center text-gray-500 w-full">
+            <i class="fa-solid fa-tags text-lg"></i>
+            <span class="text-[10px] font-medium mt-0.5">Produtos</span>
+        </button>
+        <button onclick="switchTab('settings')" id="mob-nav-settings" class="mob-nav-btn flex flex-col items-center text-gray-500 w-full">
+            <i class="fa-solid fa-gear text-lg"></i>
+            <span class="text-[10px] font-medium mt-0.5">Ajustes</span>
+        </button>
+    </nav>
+
+    <!-- MODAL: EDITOR DE PRODUTO -->
+    <div id="product-editor-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-[1px] flex items-center justify-center p-3 md:p-5 no-print">
+        <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden animate-fade-in">
+            <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50">
+                <h3 id="editor-modal-title" class="font-bold text-gray-800 text-base">Editar Produto</h3>
+                <button onclick="closeProductEditor()" class="text-gray-400 hover:text-gray-700 w-8 h-8 rounded-full flex items-center justify-center">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form id="product-form" onsubmit="saveProduct(event)" class="p-5 overflow-y-auto space-y-4 text-sm flex-1">
+                <input type="hidden" id="edit-prod-id">
+
+                <!-- Seleção / Upload de Imagem -->
+                <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-200">
+                    <label class="block text-xs font-bold text-gray-700 mb-2">Imagem do Produto</label>
+                    <div class="flex flex-col sm:flex-row gap-4 items-center">
+                        <!-- Preview -->
+                        <div id="editor-img-preview" class="w-28 h-28 rounded-xl border-2 border-dashed border-gray-300 bg-white flex items-center justify-center overflow-hidden shrink-0">
+                            <!-- Preenchido via JS -->
+                        </div>
+                        <div class="flex-1 w-full space-y-2.5">
+                            <div class="flex flex-wrap gap-2">
+                                <label class="cursor-pointer bg-white border border-shopee text-shopee text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-shopee-light transition">
+                                    <i class="fa-solid fa-upload mr-1"></i> Upload do Celular/PC
+                                    <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                                </label>
+                            </div>
+                            <input type="text" id="edit-prod-img-url" placeholder="Ou cole a URL da imagem (https://...)" 
+                                   oninput="handleImageUrlInput(this.value)"
+                                   class="w-full text-xs border border-gray-300 rounded-lg px-2.5 py-1.5 outline-none focus:border-shopee bg-white">
+                            <div>
+                                <p class="text-[10px] font-semibold text-gray-500 mb-1">Ou escolha uma ilustração pronta:</p>
+                                <div class="flex gap-2" id="svg-preset-picker">
+                                    <!-- Botões SVG via JS -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Nome e Categoria -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Nome do Produto *</label>
+                        <input type="text" id="edit-prod-name" required placeholder="Ex: Kit 10 Pirulitos Psicodélicos" class="w-full border border-gray-300 rounded-lg px-3 py-2 outline-none focus:border-shopee">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Categoria *</label>
+                        <select id="edit-prod-category" class="w-full border border-gray-300 rounded-lg px-3 py-2 outline-none focus:border-shopee bg-white">
+                            <option value="Kits de Festa">Kits de Festa</option>
+                            <option value="Psicodélicos">Psicodélicos</option>
+                            <option value="Temáticos">Temáticos</option>
+                            <option value="Atacado">Atacado</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Preço, Promoção e Estoque -->
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Preço (R$) *</label>
+                        <input type="number" step="0.01" min="0" id="edit-prod-price" required class="w-full border border-gray-300 rounded-lg px-3 py-2 outline-none focus:border-shopee">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Preço Promo (R$)</label>
+                        <input type="number" step="0.01" min="0" id="edit-prod-promo" placeholder="Opcional" class="w-full border border-gray-300 rounded-lg px-3 py-2 outline-none focus:border-shopee">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Estoque *</label>
+                        <input type="number" min="0" id="edit-prod-stock" required class="w-full border border-gray-300 rounded-lg px-3 py-2 outline-none focus:border-shopee">
+                    </div>
+                </div>
+
+                <!-- Cores / Variações (Tags) -->
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Cores / Variações Disponíveis</label>
+                    <div class="flex gap-2 mb-2">
+                        <input type="text" id="new-color-input" placeholder="Ex: Arco-Íris, Rosa Bebê, Azul..." 
+                               onkeydown="if(event.key==='Enter'){event.preventDefault(); addColorTag();}"
+                               class="flex-1 text-xs border border-gray-300 rounded-lg px-3 py-2 outline-none focus:border-shopee">
+                        <button type="button" onclick="addColorTag()" class="bg-gray-800 text-white text-xs font-bold px-3.5 rounded-lg hover:bg-gray-700">
+                            Adicionar
+                        </button>
+                    </div>
+                    <div id="editor-colors-list" class="flex flex-wrap gap-1.5 min-h-[28px]">
+                        <!-- Tags via JS -->
+                    </div>
+                </div>
+
+                <!-- Descrição -->
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Descrição Detalhada</label>
+                    <textarea id="edit-prod-desc" rows="3" placeholder="Descreva os sabores, tamanho, embalagem..." class="w-full border border-gray-300 rounded-lg px-3 py-2 outline-none focus:border-shopee"></textarea>
+                </div>
+
+                <!-- Rodapé do Modal -->
+                <div class="pt-3 border-t border-gray-100 flex items-center justify-end gap-2">
+                    <button type="button" onclick="closeProductEditor()" class="px-4 py-2 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-100">Cancelar</button>
+                    <button type="submit" class="px-6 py-2 rounded-lg text-xs font-bold text-white bg-shopee hover:bg-shopee-dark shadow-sm active:scale-95 transition">
+                        <i class="fa-solid fa-check mr-1"></i> Salvar Produto
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: NOTA FISCAL / PEDIDO (OTIMIZADO PARA IMPRESSÃO / PDF) -->
+    <div id="invoice-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-[1px] flex items-center justify-center p-2 md:p-5 overflow-y-auto">
+        <div class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[95vh]">
+            <!-- Barra superior (Não sai na impressão) -->
+            <div class="px-5 py-3 bg-gray-800 text-white flex items-center justify-between no-print">
+                <span class="font-bold text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-file-invoice text-shopee-yellow"></i> Nota Fiscal / Pedido
+                </span>
+                <div class="flex items-center gap-2">
+                    <button onclick="window.print()" class="bg-shopee hover:bg-shopee-dark text-white text-xs font-bold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-file-pdf"></i> Baixar / Imprimir PDF
+                    </button>
+                    <button onclick="closeInvoiceModal()" class="text-gray-300 hover:text-white px-2 py-1">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Conteúdo da Nota Fiscal (Impresso em A4) -->
+            <div id="invoice-print-area" class="p-6 md:p-8 overflow-y-auto text-gray-800 bg-white">
+                <!-- Preenchido via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST DE NOTIFICAÇÃO -->
+    <div id="toast" class="hidden fixed top-5 right-5 z-[60] bg-gray-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 animate-fade-in no-print">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toast-msg">Salvo com sucesso!</span>
+    </div>
+
+    <script>
+        // ========================================================
+        // ILUSTRAÇÕES SVG PRESET PARA PIRULITOS
+        // ========================================================
+        function makeLollipopSVG(c1, c2, c3, bg1, bg2) {
+            return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+                <defs>
+                    <linearGradient id="bg_${c1.replace('#','')}" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="${bg1}"/>
+                        <stop offset="100%" stop-color="${bg2}"/>
+                    </linearGradient>
+                </defs>
+                <rect width="120" height="120" fill="url(#bg_${c1.replace('#','')})"/>
+                <rect x="56" y="65" width="8" height="46" rx="4" fill="#FFFFFF"/>
+                <circle cx="60" cy="48" r="32" fill="${c1}"/>
+                <circle cx="60" cy="48" r="22" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-dasharray="16 8"/>
+                <circle cx="60" cy="48" r="12" fill="none" stroke="${c2}" stroke-width="5" stroke-dasharray="10 5"/>
+                <circle cx="60" cy="48" r="5" fill="${c3}"/>
+            </svg>`;
+        }
+
+        const SVG_PRESETS = [
+            { name: 'Arco-Íris', svg: makeLollipopSVG('#FF3B7F', '#FFCE3D', '#00E5FF', '#FFE0B2', '#FFCCBC') },
+            { name: 'Unicórnio', svg: makeLollipopSVG('#E040FB', '#FF80AB', '#40C4FF', '#F3E5F5', '#FCE4EC') },
+            { name: 'Morango', svg: makeLollipopSVG('#EE4D2D', '#FF5252', '#FFD740', '#FFEBEE', '#FFE0B2') },
+            { name: 'Neon', svg: makeLollipopSVG('#00E676', '#FFEA00', '#2979FF', '#E8F5E9', '#E0F7FA') }
+        ];
+
+        // ========================================================
+        // DADOS INICIAIS (FALLBACK SE LOCALSTORAGE ESTIVER VAZIO)
+        // ========================================================
+        const DEFAULT_SETTINGS = {
+            name: 'DocePop Confeitaria',
+            cnpj: '48.123.456/0001-89',
+            phone: '(84) 99988-7766',
+            email: 'contato@docepopfestas.com.br',
+            address: 'Av. Engenheiro Roberto Freire, 1234 - Capim Macio, Natal - RN',
+            desc: 'Especialistas em kits de pirulitos artesanais e coloridos para festas, aniversários e lembrancinhas!'
+        };
+
+        const DEFAULT_PRODUCTS = [
+            {
+                id: 1,
+                name: 'Kit 10 Pirulitos Psicodélicos Arco-Íris',
+                category: 'Psicodélicos',
+                price: 45.00,
+                promoPrice: 29.90,
+                stock: 48,
+                colors: ['Arco-Íris', 'Sortido'],
+                description: 'Pirulitos artesanais coloridos sabor Tutti-Frutti. Embalados individualmente.',
+                imageType: 'svg',
+                imageValue: SVG_PRESETS[0].svg
+            },
+            {
+                id: 2,
+                name: 'Kit 10 Pirulitos Espiral Tema Unicórnio',
+                category: 'Temáticos',
+                price: 42.00,
+                promoPrice: 32.50,
+                stock: 32,
+                colors: ['Rosa Bebê', 'Lilás', 'Azul Pastel'],
+                description: 'Cores pastel super delicadas com aroma de morango e algodão doce.',
+                imageType: 'svg',
+                imageValue: SVG_PRESETS[1].svg
+            },
+            {
+                id: 3,
+                name: 'Mega Kit 10 Pirulitos Coração Morango',
+                category: 'Kits de Festa',
+                price: 39.90,
+                promoPrice: 24.90,
+                stock: 85,
+                colors: ['Vermelho', 'Rosa'],
+                description: 'Clássico pirulito de coração sabor morango intenso para sacolinhas surpresa.',
+                imageType: 'svg',
+                imageValue: SVG_PRESETS[2].svg
+            },
+            {
+                id: 4,
+                name: 'Combo Atacado 20 Pirulitos Neon Festa',
+                category: 'Atacado',
+                price: 69.90,
+                promoPrice: 54.90,
+                stock: 19,
+                colors: ['Verde Limão', 'Laranja Neon', 'Azul Elétrico'],
+                description: 'Ideal para festas grandes e baladas. Sabores frutados sortidos.',
+                imageType: 'svg',
+                imageValue: SVG_PRESETS[3].svg
+            }
+        ];
+
+        const DEFAULT_ORDERS = [
+            {
+                id: 'DP-8421',
+                date: '30/12/2026 10:15',
+                customer: 'Mariana Souza',
+                cpf: '123.456.789-00',
+                phone: '(84) 98811-2233',
+                address: 'Rua das Dunas, 45 - Ponta Negra, Natal - RN, CEP 59090-000',
+                payment: 'Pix (Aprovado)',
+                status: 'Pendente',
+                shipping: 0,
+                discount: 5.00,
+                items: [
+                    { name: 'Kit 10 Pirulitos Psicodélicos Arco-Íris', variation: 'Arco-Íris', qty: 2, price: 29.90 }
+                ]
+            },
+            {
+                id: 'DP-8420',
+                date: '30/12/2026 09:40',
+                customer: 'Lucas Oliveira',
+                cpf: '987.654.321-11',
+                phone: '(84) 99122-3344',
+                address: 'Av. Hermes da Fonseca, 890 - Tirol, Natal - RN, CEP 59020-000',
+                payment: 'Cartão de Crédito (2x)',
+                status: 'Em Preparo',
+                shipping: 12.00,
+                discount: 0,
+                items: [
+                    { name: 'Kit 10 Pirulitos Espiral Tema Unicórnio', variation: 'Rosa Bebê', qty: 1, price: 32.50 },
+                    { name: 'Mega Kit 10 Pirulitos Coração Morango', variation: 'Vermelho', qty: 2, price: 24.90 }
+                ]
+            },
+            {
+                id: 'DP-8419',
+                date: '29/12/2026 16:22',
+                customer: 'Fernanda Lima',
+                cpf: '456.789.123-22',
+                phone: '(84) 99655-4433',
+                address: 'Rua Seridó, 210 - Petrópolis, Natal - RN, CEP 59014-000',
+                payment: 'Pix (Aprovado)',
+                status: 'Enviado',
+                shipping: 0,
+                discount: 10.00,
+                items: [
+                    { name: 'Combo Atacado 20 Pirulitos Neon Festa', variation: 'Verde Limão', qty: 2, price: 54.90 }
+                ]
+            },
+            {
+                id: 'DP-8418',
+                date: '28/12/2026 14:05',
+                customer: 'Rafael Mendes',
+                cpf: '321.654.987-33',
+                phone: '(84) 98744-5566',
+                address: 'Av. Salgado Filho, 1500 - Lagoa Nova, Natal - RN, CEP 59056-000',
+                payment: 'Boleto Bancário',
+                status: 'Concluído',
+                shipping: 0,
+                discount: 0,
+                items: [
+                    { name: 'Kit 10 Pirulitos Psicodélicos Arco-Íris', variation: 'Sortido', qty: 3, price: 29.90 }
+                ]
+            }
+        ];
+
+        // ========================================================
+        // ESTADO GLOBAL + LOCALSTORAGE
+        // ========================================================
+        let storeSettings = JSON.parse(localStorage.getItem('docepop_settings')) || DEFAULT_SETTINGS;
+        let products = JSON.parse(localStorage.getItem('docepop_products')) || DEFAULT_PRODUCTS;
+        let orders = JSON.parse(localStorage.getItem('docepop_orders')) || DEFAULT_ORDERS;
+        let currentOrderFilter = 'Todos';
+        let editorColors = [];
+        let editorImage = { type: 'svg', value: SVG_PRESETS[0].svg };
+
+        function saveState() {
+            localStorage.setItem('docepop_settings', JSON.stringify(storeSettings));
+            localStorage.setItem('docepop_products', JSON.stringify(products));
+            localStorage.setItem('docepop_orders', JSON.stringify(orders));
+            updateBadges();
+        }
+
+        function formatBRL(val) {
+            return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(window.toastTimer);
+            window.toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+        }
+
+        // ========================================================
+        // NAVEGAÇÃO
+        // ========================================================
+        function switchTab(tab) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`view-${tab}`).classList.remove('hidden');
+
+            const titles = {
+                dashboard: 'Visão Geral',
+                orders: 'Meus Pedidos',
+                products: 'Meus Produtos',
+                settings: 'Configurações da Loja'
+            };
+            document.getElementById('page-title').textContent = titles[tab] || 'Seller Center';
+
+            // Desktop nav
+            document.querySelectorAll('.desk-nav-btn').forEach(btn => {
+                btn.classList.remove('bg-shopee-light', 'text-shopee', 'font-semibold');
+                btn.classList.add('text-gray-600', 'font-medium');
+            });
+            const dBtn = document.getElementById(`desk-nav-${tab}`);
+            if (dBtn) {
+                dBtn.classList.add('bg-shopee-light', 'text-shopee', 'font-semibold');
+                dBtn.classList.remove('text-gray-600', 'font-medium');
+            }
+
+            // Mobile nav
+            document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+                btn.classList.remove('text-shopee');
+                btn.classList.add('text-gray-500');
+            });
+            const mBtn = document.getElementById(`mob-nav-${tab}`);
+            if (mBtn) {
+                mBtn.classList.add('text-shopee');
+                mBtn.classList.remove('text-gray-500');
+            }
+
+            if (tab === 'dashboard') renderDashboard();
+            if (tab === 'orders') renderOrders();
+            if (tab === 'products') renderProducts();
+            if (tab === 'settings') loadSettingsForm();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function updateBadges() {
+            const pendingCount = orders.filter(o => o.status === 'Pendente').length;
+            const dBadge = document.getElementById('desk-pending-badge');
+            const mBadge = document.getElementById('mob-pending-badge');
+            dBadge.textContent = pendingCount;
+            mBadge.textContent = pendingCount;
+            dBadge.classList.toggle('hidden', pendingCount === 0);
+            mBadge.classList.toggle('hidden', pendingCount === 0);
+
+            document.getElementById('sidebar-store-name').textContent = storeSettings.name;
+            document.getElementById('sidebar-store-avatar').textContent = (storeSettings.name || 'D')[0].toUpperCase();
+        }
+
+        // ========================================================
+        // DASHBOARD
+        // ========================================================
+        function renderDashboard() {
+            const pending = orders.filter(o => o.status === 'Pendente').length;
+            const revenue = orders.reduce((sum, o) => {
+                const sub = o.items.reduce((s, i) => s + (i.price * i.qty), 0);
+                return sum + Math.max(0, sub + o.shipping - o.discount);
+            }, 0);
+
+            document.getElementById('stat-pending').textContent = pending;
+            document.getElementById('stat-revenue').textContent = formatBRL(revenue);
+            document.getElementById('stat-products').textContent = products.length;
+
+            // Gráfico da semana
+            const days = [
+                { label: 'Seg', val: 38, count: 4 },
+                { label: 'Ter', val: 55, count: 6 },
+                { label: 'Qua', val: 48, count: 5 },
+                { label: 'Qui', val: 72, count: 9 },
+                { label: 'Sex', val: 90, count: 12 },
+                { label: 'Sáb', val: 100, count: 15 },
+                { label: 'Dom', val: 65, count: 8 }
+            ];
+            document.getElementById('sales-chart').innerHTML = days.map(d => `
+                <div class="flex flex-col items-center flex-1 h-full justify-end group">
+                    <span class="text-[10px] font-bold text-gray-500 mb-1 opacity-0 group-hover:opacity-100 transition">${d.count} ped.</span>
+                    <div class="w-full max-w-[38px] bg-orange-100 rounded-t-lg overflow-hidden h-full flex items-end">
+                        <div class="w-full bg-gradient-to-t from-shopee to-orange-400 rounded-t-lg transition-all duration-500" style="height: ${d.val}%"></div>
+                    </div>
+                    <span class="text-[11px] font-semibold text-gray-600 mt-2">${d.label}</span>
+                </div>
+            `).join('');
+
+            // Últimos pedidos
+            const recent = orders.slice(0, 4);
+            document.getElementById('dashboard-recent-orders').innerHTML = recent.map(o => {
+                const total = o.items.reduce((s, i) => s + (i.price * i.qty), 0) + o.shipping - o.discount;
+                return `
+                    <div class="flex items-center justify-between p-2.5 rounded-lg border border-gray-100 hover:bg-gray-50 transition">
+                        <div class="min-w-0 pr-2">
+                            <p class="text-xs font-bold text-gray-800 truncate">#${o.id} • ${o.customer}</p>
+                            <p class="text-[10px] text-gray-500">${formatBRL(total)} • ${getStatusBadge(o.status)}</p>
+                        </div>
+                        <button onclick="openInvoiceModal('${o.id}')" class="shrink-0 text-[11px] font-bold text-shopee bg-shopee-light px-2.5 py-1.5 rounded-lg hover:bg-orange-100 transition">
+                            <i class="fa-solid fa-file-invoice"></i> NF
+                        </button>
+                    </div>`;
+            }).join('');
+        }
+
+        function getStatusBadge(status) {
+            const map = {
+                'Pendente': 'text-orange-600 font-bold',
+                'Em Preparo': 'text-blue-600 font-bold',
+                'Enviado': 'text-purple-600 font-bold',
+                'Concluído': 'text-emerald-600 font-bold'
+            };
+            return `<span class="${map[status] || 'text-gray-600'}">${status}</span>`;
+        }
+
+        // ========================================================
+        // PEDIDOS & NOTA FISCAL
+        // ========================================================
+        function filterOrders(status) {
+            currentOrderFilter = status;
+            document.querySelectorAll('.order-filter-btn').forEach(btn => {
+                if (btn.dataset.status === status) {
+                    btn.classList.add('bg-shopee', 'text-white', 'font-bold');
+                    btn.classList.remove('text-gray-600', 'font-semibold', 'hover:bg-gray-100');
+                } else {
+                    btn.classList.remove('bg-shopee', 'text-white', 'font-bold');
+                    btn.classList.add('text-gray-600', 'font-semibold', 'hover:bg-gray-100');
+                }
+            });
+            renderOrders();
+        }
+
+        function renderOrders() {
+            const container = document.getElementById('orders-list-container');
+            const list = currentOrderFilter === 'Todos' ? orders : orders.filter(o => o.status === currentOrderFilter);
+
+            if (list.length === 0) {
+                container.innerHTML = `<div class="bg-white p-10 rounded-xl text-center text-gray-400 border border-gray-100">
+                    <i class="fa-solid fa-box-open text-3xl mb-2 opacity-50"></i>
+                    <p class="text-sm font-medium">Nenhum pedido neste status.</p>
+                </div>`;
+                return;
+            }
+
+            container.innerHTML = list.map(o => {
+                const sub = o.items.reduce((s, i) => s + (i.price * i.qty), 0);
+                const total = Math.max(0, sub + o.shipping - o.discount);
+
+                let actionBtn = '';
+                if (o.status === 'Pendente') {
+                    actionBtn = `<button onclick="advanceOrderStatus('${o.id}', 'Em Preparo')" class="bg-shopee hover:bg-shopee-dark text-white text-xs font-bold px-3.5 py-2 rounded-lg transition">Aceitar Pedido</button>`;
+                } else if (o.status === 'Em Preparo') {
+                    actionBtn = `<button onclick="advanceOrderStatus('${o.id}', 'Enviado')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition">Despachar / Enviar</button>`;
+                } else if (o.status === 'Enviado') {
+                    actionBtn = `<button onclick="advanceOrderStatus('${o.id}', 'Concluído')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition">Concluir Pedido</button>`;
+                }
+
+                return `
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                        <div class="px-4 py-2.5 bg-gray-50 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div class="flex items-center gap-2">
+                                <span class="font-extrabold text-gray-800">#${o.id}</span>
+                                <span class="text-gray-400">• ${o.date}</span>
+                            </div>
+                            <div>${getStatusBadge(o.status)}</div>
+                        </div>
+                        <div class="p-4 space-y-3">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
+                                <p class="font-bold text-gray-800"><i class="fa-solid fa-user text-gray-400 mr-1.5"></i>${o.customer} <span class="font-normal text-gray-500">(${o.phone})</span></p>
+                                <p class="text-gray-600"><i class="fa-solid fa-wallet text-gray-400 mr-1"></i>${o.payment}</p>
+                            </div>
+                            <p class="text-[11px] text-gray-500"><i class="fa-solid fa-location-dot text-shopee mr-1"></i>${o.address}</p>
+                            
+                            <div class="bg-gray-50 rounded-lg p-2.5 space-y-1.5 border border-gray-100">
+                                ${o.items.map(i => `
+                                    <div class="flex justify-between text-xs">
+                                        <span class="text-gray-700"><strong>${i.qty}x</strong> ${i.name} <span class="text-gray-400">(${i.variation})</span></span>
+                                        <span class="font-semibold text-gray-800">${formatBRL(i.price * i.qty)}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+
+                            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                                <div>
+                                    <span class="text-[11px] text-gray-500">Total do Pedido: </span>
+                                    <span class="text-base font-extrabold text-shopee">${formatBRL(total)}</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button onclick="openInvoiceModal('${o.id}')" class="border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-xs font-bold px-3 py-2 rounded-lg transition">
+                                        <i class="fa-solid fa-file-pdf text-shopee mr-1"></i> Ver Nota Fiscal
+                                    </button>
+                                    ${actionBtn}
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function advanceOrderStatus(orderId, newStatus) {
+            const idx = orders.findIndex(o => o.id === orderId);
+            if (idx === -1) return;
+            orders[idx].status = newStatus;
+            saveState();
+            renderOrders();
+            showToast(`Pedido #${orderId} atualizado para "${newStatus}"!`);
+        }
+
+        function openInvoiceModal(orderId) {
+            const o = orders.find(x => x.id === orderId);
+            if (!o) return;
+            const sub = o.items.reduce((s, i) => s + (i.price * i.qty), 0);
+            const total = Math.max(0, sub + o.shipping - o.discount);
+
+            document.getElementById('invoice-print-area').innerHTML = `
+                <div class="border-2 border-gray-800 p-5 text-xs space-y-5">
+                    <!-- Cabeçalho DANFE -->
+                    <div class="flex flex-col sm:flex-row justify-between border-b-2 border-gray-800 pb-4 gap-4">
+                        <div>
+                            <h1 class="text-xl font-extrabold text-gray-900 uppercase tracking-tight">${storeSettings.name}</h1>
+                            <p class="text-gray-600 mt-0.5">CNPJ/CPF: ${storeSettings.cnpj}</p>
+                            <p class="text-gray-600">${storeSettings.address}</p>
+                            <p class="text-gray-600">Tel/WhatsApp: ${storeSettings.phone} • ${storeSettings.email || ''}</p>
+                        </div>
+                        <div class="sm:text-right border-t sm:border-t-0 sm:border-l border-gray-300 pt-3 sm:pt-0 sm:pl-4">
+                            <p class="text-sm font-extrabold uppercase">Nota Fiscal / Pedido</p>
+                            <p class="text-lg font-extrabold text-shopee">#${o.id}</p>
+                            <p class="text-gray-600 mt-1">Emissão: ${o.date}</p>
+                            <p class="font-bold mt-0.5">Status: ${o.status.toUpperCase()}</p>
+                        </div>
+                    </div>
+
+                    <!-- Dados do Destinatário -->
+                    <div class="bg-gray-50 p-3 border border-gray-300 rounded">
+                        <p class="font-extrabold uppercase text-[10px] text-gray-500 mb-1">Destinatário / Cliente</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1">
+                            <p><strong>Nome:</strong> ${o.customer}</p>
+                            <p><strong>CPF:</strong> ${o.cpf}</p>
+                            <p><strong>Telefone:</strong> ${o.phone}</p>
+                            <p><strong>Pagamento:</strong> ${o.payment}</p>
+                        </div>
+                        <p class="mt-1"><strong>Endereço de Entrega:</strong> ${o.address}</p>
+                    </div>
+
+                    <!-- Tabela de Itens -->
+                    <div>
+                        <p class="font-extrabold uppercase text-[10px] text-gray-500 mb-1">Discriminação dos Produtos</p>
+                        <table class="w-full border-collapse border border-gray-300">
+                            <thead>
+                                <tr class="bg-gray-100 text-left">
+                                    <th class="border border-gray-300 p-2">Produto</th>
+                                    <th class="border border-gray-300 p-2">Cor / Variação</th>
+                                    <th class="border border-gray-300 p-2 text-center">Qtd</th>
+                                    <th class="border border-gray-300 p-2 text-right">Valor Unit.</th>
+                                    <th class="border border-gray-300 p-2 text-right">Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${o.items.map(i => `
+                                    <tr>
+                                        <td class="border border-gray-300 p-2 font-medium">${i.name}</td>
+                                        <td class="border border-gray-300 p-2">${i.variation}</td>
+                                        <td class="border border-gray-300 p-2 text-center">${i.qty}</td>
+                                        <td class="border border-gray-300 p-2 text-right">${formatBRL(i.price)}</td>
+                                        <td class="border border-gray-300 p-2 text-right font-semibold">${formatBRL(i.price * i.qty)}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Totais -->
+                    <div class="flex justify-end">
+                        <div class="w-full sm:w-64 space-y-1.5 border border-gray-300 p-3 bg-gray-50">
+                            <div class="flex justify-between"><span>Subtotal:</span><span>${formatBRL(sub)}</span></div>
+                            <div class="flex justify-between"><span>Frete:</span><span>${o.shipping === 0 ? 'Grátis' : formatBRL(o.shipping)}</span></div>
+                            <div class="flex justify-between text-emerald-700"><span>Desconto:</span><span>- ${formatBRL(o.discount)}</span></div>
+                            <div class="flex justify-between font-extrabold text-sm border-t border-gray-300 pt-1.5">
+                                <span>TOTAL:</span><span>${formatBRL(total)}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="text-center text-[10px] text-gray-400 pt-4 border-t border-gray-200">
+                        Documento auxiliar de venda gerado por <strong>${storeSettings.name}</strong> — Obrigado pela sua compra!
+                    </div>
+                </div>
+            `;
+            document.getElementById('invoice-modal').classList.remove('hidden');
+        }
+
+        function closeInvoiceModal() {
+            document.getElementById('invoice-modal').classList.add('hidden');
+        }
+
+        // ========================================================
+        // PRODUTOS & EDITOR COMPLETO
+        // ========================================================
+        function renderProductImage(p) {
+            if (p.imageType === 'svg') {
+                return `<div class="w-full h-full">${p.imageValue}</div>`;
+            }
+            return `<img src="${p.imageValue}" alt="${p.name}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/300x300/FFE0B2/EE4D2D?text=Pirulito'">`;
+        }
+
+        function renderProducts() {
+            const grid = document.getElementById('products-grid');
+            if (products.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white p-10 rounded-xl text-center text-gray-400">Nenhum produto cadastrado.</div>`;
+                return;
+            }
+            grid.innerHTML = products.map(p => `
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-col">
+                    <div class="h-44 w-full relative overflow-hidden bg-gray-100">
+                        ${renderProductImage(p)}
+                        <span class="absolute top-2 left-2 bg-black/60 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">${p.category}</span>
+                        <span class="absolute top-2 right-2 bg-white/90 text-gray-800 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">Est: ${p.stock}</span>
+                    </div>
+                    <div class="p-3.5 flex-1 flex flex-col justify-between space-y-2">
+                        <div>
+                            <h4 class="font-bold text-sm text-gray-800 line-clamp-2 leading-snug">${p.name}</h4>
+                            <div class="flex flex-wrap gap-1 mt-1.5">
+                                ${(p.colors || []).map(c => `<span class="text-[10px] bg-orange-50 text-shopee px-1.5 py-0.5 rounded font-medium">${c}</span>`).join('')}
+                            </div>
+                        </div>
+                        <div class="pt-2 border-t border-gray-100 flex items-center justify-between">
+                            <div>
+                                ${p.promoPrice ? `<p class="text-[10px] text-gray-400 line-through">${formatBRL(p.price)}</p><p class="text-base font-extrabold text-shopee leading-none">${formatBRL(p.promoPrice)}</p>` : `<p class="text-base font-extrabold text-shopee">${formatBRL(p.price)}</p>`}
+                            </div>
+                            <div class="flex gap-1.5">
+                                <button onclick="openProductEditor(${p.id})" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                                    <i class="fa-solid fa-pen"></i> Editar
+                                </button>
+                                <button onclick="deleteProduct(${p.id})" class="bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold px-2.5 py-1.5 rounded-lg transition">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openProductEditor(productId) {
+            const modal = document.getElementById('product-editor-modal');
+            const title = document.getElementById('editor-modal-title');
+            const presetContainer = document.getElementById('svg-preset-picker');
+
+            presetContainer.innerHTML = SVG_PRESETS.map((preset, i) => `
+                <button type="button" onclick="selectSvgPreset(${i})" title="${preset.name}" class="w-9 h-9 rounded-lg overflow-hidden border-2 border-gray-200 hover:border-shopee transition">
+                    ${preset.svg}
+                </button>
+            `).join('');
+
+            if (productId) {
+                const p = products.find(x => x.id === productId);
+                title.textContent = 'Editar Produto';
+                document.getElementById('edit-prod-id').value = p.id;
+                document.getElementById('edit-prod-name').value = p.name;
+                document.getElementById('edit-prod-category').value = p.category;
+                document.getElementById('edit-prod-price').value = p.price;
+                document.getElementById('edit-prod-promo').value = p.promoPrice || '';
+                document.getElementById('edit-prod-stock').value = p.stock;
+                document.getElementById('edit-prod-desc').value = p.description || '';
+                editorColors = [...(p.colors || [])];
+                editorImage = { type: p.imageType, value: p.imageValue };
+                document.getElementById('edit-prod-img-url').value = p.imageType === 'url' ? p.imageValue : '';
+            } else {
+                title.textContent = 'Novo Produto';
+                document.getElementById('product-form').reset();
+                document.getElementById('edit-prod-id').value = '';
+                editorColors = ['Sortido'];
+                editorImage = { type: 'svg', value: SVG_PRESETS[0].svg };
+            }
+
+            updateEditorPreview();
+            renderEditorColors();
+            modal.classList.remove('hidden');
+        }
+
+        function closeProductEditor() {
+            document.getElementById('product-editor-modal').classList.add('hidden');
+        }
+
+        function selectSvgPreset(index) {
+            editorImage = { type: 'svg', value: SVG_PRESETS[index].svg };
+            document.getElementById('edit-prod-img-url').value = '';
+            updateEditorPreview();
+        }
+
+        function handleImageUrlInput(url) {
+            if (url.trim().startsWith('http')) {
+                editorImage = { type: 'url', value: url.trim() };
+                updateEditorPreview();
+            }
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                editorImage = { type: 'dataurl', value: e.target.result };
+                document.getElementById('edit-prod-img-url').value = '';
+                updateEditorPreview();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function updateEditorPreview() {
+            const box = document.getElementById('editor-img-preview');
+            if (editorImage.type === 'svg') {
+                box.innerHTML = editorImage.value;
+            } else {
+                box.innerHTML = `<img src="${editorImage.value}" class="w-full h-full object-cover">`;
+            }
+        }
+
+        function renderEditorColors() {
+            const list = document.getElementById('editor-colors-list');
+            list.innerHTML = editorColors.map((c, idx) => `
+                <span class="inline-flex items-center gap-1.5 bg-orange-50 text-shopee border border-shopee/20 text-xs font-semibold px-2.5 py-1 rounded-full">
+                    ${c}
+                    <button type="button" onclick="removeColorTag(${idx})" class="hover:text-red-700"><i class="fa-solid fa-xmark"></i></button>
+                </span>
+            `).join('');
+        }
+
+        function addColorTag() {
+            const input = document.getElementById('new-color-input');
+            const val = input.value.trim();
+            if (val && !editorColors.includes(val)) {
+                editorColors.push(val);
+                renderEditorColors();
+            }
+            input.value = '';
+        }
+
+        function removeColorTag(idx) {
+            editorColors.splice(idx, 1);
+            renderEditorColors();
+        }
+
+        function saveProduct(e) {
+            e.preventDefault();
+            const idVal = document.getElementById('edit-prod-id').value;
+            const promoRaw = document.getElementById('edit-prod-promo').value;
+
+            const prodData = {
+                id: idVal ? Number(idVal) : Date.now(),
+                name: document.getElementById('edit-prod-name').value.trim(),
+                category: document.getElementById('edit-prod-category').value,
+                price: Number(document.getElementById('edit-prod-price').value),
+                promoPrice: promoRaw ? Number(promoRaw) : null,
+                stock: Number(document.getElementById('edit-prod-stock').value),
+                description: document.getElementById('edit-prod-desc').value.trim(),
+                colors: [...editorColors],
+                imageType: editorImage.type,
+                imageValue: editorImage.value
+            };
+
+            if (idVal) {
+                const idx = products.findIndex(p => p.id === Number(idVal));
+                if (idx !== -1) products[idx] = prodData;
+                showToast('Produto atualizado com sucesso!');
+            } else {
+                products.unshift(prodData);
+                showToast('Novo produto adicionado ao catálogo!');
+            }
+
+            saveState();
+            closeProductEditor();
+            renderProducts();
+            renderDashboard();
+        }
+
+        function deleteProduct(id) {
+            products = products.filter(p => p.id !== id);
+            saveState();
+            renderProducts();
+            renderDashboard();
+            showToast('Produto removido.');
+        }
+
+        function exportCatalogJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(products, null, 2));
+            const a = document.createElement('a');
+            a.setAttribute("href", dataStr);
+            a.setAttribute("download", "catalogo_docepop.json");
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            showToast('Catálogo exportado em JSON!');
+        }
+
+        // ========================================================
+        // CONFIGURAÇÕES DA LOJA
+        // ========================================================
+        function loadSettingsForm() {
+            document.getElementById('set-name').value = storeSettings.name || '';
+            document.getElementById('set-cnpj').value = storeSettings.cnpj || '';
+            document.getElementById('set-phone').value = storeSettings.phone || '';
+            document.getElementById('set-email').value = storeSettings.email || '';
+            document.getElementById('set-address').value = storeSettings.address || '';
+            document.getElementById('set-desc').value = storeSettings.desc || '';
+        }
+
+        function saveSettings(e) {
+            e.preventDefault();
+            storeSettings = {
+                name: document.getElementById('set-name').value.trim(),
+                cnpj: document.getElementById('set-cnpj').value.trim(),
+                phone: document.getElementById('set-phone').value.trim(),
+                email: document.getElementById('set-email').value.trim(),
+                address: document.getElementById('set-address').value.trim(),
+                desc: document.getElementById('set-desc').value.trim()
+            };
+            saveState();
+            showToast('Configurações da loja salvas!');
+        }
+
+        // ========================================================
+        // INICIALIZAÇÃO
+        // ========================================================
+        window.onload = function () {
+            updateBadges();
+            renderDashboard();
+            renderOrders();
+            renderProducts();
+            loadSettingsForm();
+        };
+    </script>
+</body>
+</html>
+```
